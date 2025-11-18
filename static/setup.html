@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Player Setup – Who's Real?</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            max-width: 900px;
+            margin: 1.5rem auto;
+            padding: 0 1rem;
+            background: #f7f7fb;
+        }
+
+        h1 {
+            margin-bottom: 0.25rem;
+        }
+
+        .caption {
+            font-size: 0.95rem;
+            color: #555;
+            margin-bottom: 1rem;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .row {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .col {
+            flex: 1;
+            min-width: 240px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.3rem;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 0.4rem 0.5rem;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            font-size: 0.95rem;
+        }
+
+        textarea {
+            min-height: 2.4rem;
+            resize: vertical;
+        }
+
+        .field-group {
+            margin-bottom: 0.75rem;
+        }
+
+        #messages-container .field-group {
+            margin-bottom: 0.5rem;
+        }
+
+        #errors {
+            margin-top: 0.75rem;
+            color: #b91c1c;
+            font-size: 0.9rem;
+        }
+
+        #errors ul {
+            margin: 0.25rem 0 0 1rem;
+        }
+
+        #players-list {
+            font-size: 0.95rem;
+        }
+
+        #players-list ul {
+            padding-left: 1.2rem;
+        }
+
+        #submit-btn {
+            padding: 0.5rem 1.25rem;
+            border-radius: 999px;
+            border: none;
+            background: #2563eb;
+            color: white;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+
+        #submit-btn:disabled {
+            opacity: 0.6;
+            cursor: default;
+        }
+
+        #status {
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <h1>Player Setup</h1>
+    <div class="caption">
+        Paste at least three texts; add more if you like.
+    </div>
+
+    <div class="card">
+        <div class="row">
+            <div class="col">
+                <div class="field-group">
+                    <label for="first-name">First name</label>
+                    <input id="first-name" type="text" placeholder="e.g. Alex">
+                </div>
+
+                <div class="field-group">
+                    <label for="last-initial">Last initial (A–Z)</label>
+                    <input id="last-initial" type="text" maxlength="1" placeholder="e.g. R">
+                </div>
+
+                <div class="field-group">
+                    <label for="msg-count">How many texts do you want to paste? (3–20)</label>
+                    <input id="msg-count" type="number" min="3" max="20" step="1" value="3">
+                </div>
+            </div>
+
+            <div class="col">
+                <label>Text messages</label>
+                <div id="messages-container"></div>
+            </div>
+        </div>
+
+        <!-- CHANGED TEXT HERE -->
+        <button id="submit-btn">Join lobby ▶</button>
+        <div id="status"></div>
+        <div id="errors"></div>
+    </div>
+
+    <div class="card" id="players-card">
+        <h3>Current players in this app session</h3>
+        <div id="players-list">
+            <span>Loading...</span>
+        </div>
+    </div>
+
+    <script>
+        const msgCountInput = document.getElementById("msg-count");
+        const messagesContainer = document.getElementById("messages-container");
+        const firstNameInput = document.getElementById("first-name");
+        const lastInitialInput = document.getElementById("last-initial");
+        const submitBtn = document.getElementById("submit-btn");
+        const statusP = document.getElementById("status");
+        const errorsDiv = document.getElementById("errors");
+        const playersListDiv = document.getElementById("players-list");
+
+        function renderMessageInputs(count) {
+            messagesContainer.innerHTML = "";
+            count = Math.max(3, Math.min(20, count));
+            for (let i = 0; i < count; i++) {
+                const wrapper = document.createElement("div");
+                wrapper.className = "field-group";
+
+                const label = document.createElement("label");
+                label.textContent = `Text message #${i + 1}`;
+
+                const textarea = document.createElement("textarea");
+                textarea.id = `text-msg-${i}`;
+                textarea.placeholder = "Paste a real text you sent to a friend";
+
+                wrapper.appendChild(label);
+                wrapper.appendChild(textarea);
+                messagesContainer.appendChild(wrapper);
+            }
+        }
+
+        // Initialize message fields
+        renderMessageInputs(parseInt(msgCountInput.value || "3", 10));
+
+        msgCountInput.addEventListener("change", () => {
+            const n = parseInt(msgCountInput.value || "3", 10);
+            renderMessageInputs(n);
+        });
+
+        async function loadPlayers() {
+            try {
+                const resp = await fetch("/api/players");
+                if (!resp.ok) {
+                    playersListDiv.innerHTML = `<span>Error loading players: ${resp.status}</span>`;
+                    return;
+                }
+                const data = await resp.json();  // list of PlayerSummary
+                if (!Array.isArray(data) || data.length === 0) {
+                    playersListDiv.innerHTML = `<span>No one yet — submit the form to join.</span>`;
+                    return;
+                }
+                const ul = document.createElement("ul");
+                for (const p of data) {
+                    const li = document.createElement("li");
+                    li.innerHTML = `<strong>${p.first_name} ${p.last_initial}.</strong> as \`${p.code_name}\` · ${p.color_name} · ${p.num_texts} texts`;
+                    ul.appendChild(li);
+                }
+                playersListDiv.innerHTML = "";
+                playersListDiv.appendChild(ul);
+            } catch (err) {
+                playersListDiv.innerHTML = `<span>Error: ${err}</span>`;
+            }
+        }
+
+        loadPlayers();
+
+        async function submitForm() {
+            errorsDiv.innerHTML = "";
+            statusP.textContent = "";
+
+            const first = firstNameInput.value.trim();
+            const lastInit = lastInitialInput.value.trim().toUpperCase();
+            const count = parseInt(msgCountInput.value || "3", 10);
+
+            const msgs = [];
+            for (let i = 0; i < count; i++) {
+                const ta = document.getElementById(`text-msg-${i}`);
+                if (ta) {
+                    msgs.push(ta.value);
+                }
+            }
+
+            submitBtn.disabled = true;
+            statusP.textContent = "Submitting...";
+
+            try {
+                const resp = await fetch("/api/players", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        first_name: first,
+                        last_initial: lastInit,
+                        copied_text_msgs: msgs,
+                    }),
+                });
+
+                if (!resp.ok) {
+                    let detail = "Unknown error";
+                    try {
+                        const errJson = await resp.json();
+                        detail = errJson.detail;
+                    } catch {}
+                    // detail might be a list of strings (from HTTPException)
+                    if (Array.isArray(detail)) {
+                        errorsDiv.innerHTML = `
+                            <strong>There were problems:</strong>
+                            <ul>${detail.map(d => `<li>${d}</li>`).join("")}</ul>
+                        `;
+                    } else {
+                        errorsDiv.innerHTML = `<strong>Error:</strong> ${detail}`;
+                    }
+                    statusP.textContent = "";
+                    return;
+                }
+
+                const data = await resp.json(); // PlayerSummary
+                statusP.textContent = `Welcome, ${data.first_name} (${data.code_name}, ${data.color_name})! Heading to lobby…`;
+
+                // Refresh player list
+                await loadPlayers();
+
+                // Redirect after a short pause
+                setTimeout(() => {
+                    // CHANGED: go to /lobby instead of /chat
+                    window.location.href = "/lobby";
+                }, 800);
+            } catch (err) {
+                errorsDiv.innerHTML = `<strong>Error:</strong> ${err}`;
+                statusP.textContent = "";
+            } finally {
+                submitBtn.disabled = false;
+            }
+        }
+
+        submitBtn.addEventListener("click", submitForm);
+    </script>
+</body>
+</html>

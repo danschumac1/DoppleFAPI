@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Who's Real? – Rules</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            max-width: 900px;
+            margin: 1.5rem auto;
+            padding: 0 1rem;
+            background: #f7f7fb;
+        }
+
+        h1, h2, h3 {
+            margin-bottom: 0.5rem;
+        }
+
+        #card {
+            background: #ffffff;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+            padding: 1.5rem;
+            margin-top: 1rem;
+            min-height: 220px;
+        }
+
+        .separator {
+            border: none;
+            border-top: 1px solid #ddd;
+            margin: 0.75rem 0 1.25rem 0;
+        }
+
+        .error {
+            border-left: 4px solid #d93025;
+            background: #fdecea;
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            color: #7c1a12;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+
+        .warning {
+            border-left: 4px solid #f5a623;
+            background: #fff7e6;
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            color: #8a5500;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+
+        ul {
+            margin-top: 0.5rem;
+            padding-left: 1.2rem;
+        }
+
+        #controls {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1.25rem;
+        }
+
+        #controls button {
+            flex: 1;
+            padding: 0.6rem 0.75rem;
+            border-radius: 999px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        #btn-prev {
+            background: #e0e0e0;
+        }
+
+        #btn-prev:disabled {
+            opacity: 0.4;
+            cursor: default;
+        }
+
+        #btn-next {
+            background: #2563eb;
+            color: white;
+        }
+
+        #btn-skip {
+            background: #10b981;
+            color: white;
+        }
+
+        #progress {
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            color: #555;
+            text-align: right;
+        }
+
+        #nav {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        #nav button {
+            border-radius: 999px;
+            border: none;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+            cursor: pointer;
+            background: #e5e7eb;
+        }
+
+        #nav button:hover {
+            background: #d1d5db;
+        }
+
+        .emoji-title {
+            font-size: 1.1em;
+        }
+    </style>
+</head>
+<body>
+    <h1>🌟 WELCOME TO... WHO'S REAL? 🌟</h1>
+
+    <div id="card">
+        <!-- Dynamic content goes here -->
+    </div>
+
+    <div id="progress"></div>
+
+    <div id="controls">
+        <button id="btn-prev">◀ Prev</button>
+        <button id="btn-next">Next ▶</button>
+        <button id="btn-skip">Skip to Setup</button>
+    </div>
+
+    <script>
+        // Mirror of your EMO and SECTIONS structures from Streamlit version
+        const EMO = { spark: "🌟", brain: "🧠", loop: "🔁", target: "🎯", warn: "⚠️" };
+
+        const SECTIONS = [
+            {
+                kind: "title",
+                title: `${EMO.spark} WELCOME TO... WHO'S REAL? ${EMO.spark}`,
+                body: "You're a high school student hanging out with your friends during lunch.\n\nToday, you're all playing a social deduction game — but there's a twist..."
+            },
+            {
+                kind: "error",
+                title: "Some of your friends have been secretly replaced by AI."
+            },
+            {
+                kind: "warning",
+                title: "Your job? Figure out who's real and who's not before it's too late."
+            },
+            {
+                kind: "section",
+                title: `${EMO.brain} THE BASICS`,
+                bullets: [
+                    "There are 3 human players (including you).",
+                    "3 other players are AI pretending to be humans.",
+                    "Chat, observe, and vote to eliminate the AIs."
+                ]
+            },
+            {
+                kind: "section",
+                title: `${EMO.loop} GAME FLOW`,
+                bullets: [
+                    "An icebreaker question kicks off each round.",
+                    "Everyone chats, responds, and tries to blend in.",
+                    "At the end of the round, you vote someone out.",
+                    "The game lasts 3 rounds. Win or lose, that’s it."
+                ]
+            },
+            {
+                kind: "section",
+                title: `${EMO.target} HOW TO WIN`,
+                bullets: [
+                    "HUMANS win by identifying and voting out all the AIs.",
+                    "AIs win if they outnumber the humans by the end."
+                ]
+            },
+            {
+                kind: "section",
+                title: `${EMO.warn} REMEMBER`,
+                bullets: [
+                    "Always stay in character — you're a student, not a machine.",
+                    "No swearing or weird behavior.",
+                    "Don’t break the fourth wall or say things like 'as an AI.'",
+                    "You only know your own identity.",
+                    "Convince others that *you* are real, and stay sharp."
+                ]
+            }
+        ];
+
+        let idx = 0;
+
+        const card = document.getElementById("card");
+        const btnPrev = document.getElementById("btn-prev");
+        const btnNext = document.getElementById("btn-next");
+        const btnSkip = document.getElementById("btn-skip");
+        const progress = document.getElementById("progress");
+
+        function renderSection(i) {
+            const data = SECTIONS[i];
+            card.innerHTML = ""; // clear
+
+            const hr = document.createElement("hr");
+            hr.className = "separator";
+            card.appendChild(hr);
+
+            if (data.kind === "title") {
+                const h2 = document.createElement("h2");
+                h2.className = "emoji-title";
+                h2.textContent = data.title;
+                card.appendChild(h2);
+
+                const p = document.createElement("p");
+                p.textContent = data.body;
+                card.appendChild(p);
+            } else if (data.kind === "error") {
+                const div = document.createElement("div");
+                div.className = "error";
+                div.textContent = data.title;
+                card.appendChild(div);
+            } else if (data.kind === "warning") {
+                const div = document.createElement("div");
+                div.className = "warning";
+                div.textContent = data.title;
+                card.appendChild(div);
+            } else {
+                const h2 = document.createElement("h2");
+                h2.textContent = data.title;
+                card.appendChild(h2);
+
+                if (data.bullets && data.bullets.length > 0) {
+                    const ul = document.createElement("ul");
+                    for (const b of data.bullets) {
+                        const li = document.createElement("li");
+                        li.textContent = b;
+                        ul.appendChild(li);
+                    }
+                    card.appendChild(ul);
+                }
+            }
+
+            progress.textContent = `Slide ${i + 1} of ${SECTIONS.length}`;
+            btnPrev.disabled = (i === 0);
+
+            // If we're on the last slide, you can change "Next" text if you want.
+            if (i === SECTIONS.length - 1) {
+                btnNext.textContent = "Finish ▶";
+            } else {
+                btnNext.textContent = "Next ▶";
+            }
+        }
+
+        function goToSetup() {
+            // Step 2 in the flow: player setup screen
+            window.location.href = "/setup";
+        }
+
+        btnPrev.onclick = () => {
+            if (idx > 0) {
+                idx -= 1;
+                renderSection(idx);
+            }
+        };
+
+        btnNext.onclick = () => {
+            if (idx < SECTIONS.length - 1) {
+                idx += 1;
+                renderSection(idx);
+            } else {
+                // Last slide → go to setup (step 2)
+                goToSetup();
+            }
+        };
+
+        btnSkip.onclick = () => {
+            goToSetup();
+        };
+
+        // Initial render
+        renderSection(idx);
+    </script>
+</body>
+</html>

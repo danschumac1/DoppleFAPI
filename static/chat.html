@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>AI Chat Room</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 1rem auto; }
+        #chat-log {
+            border: 1px solid #ccc;
+            padding: 0.5rem;
+            height: 400px;
+            overflow-y: auto;
+            background: #f9f9f9;
+            white-space: pre-wrap;
+        }
+        .msg-user { color: #0044aa; margin-bottom: 0.5rem; }
+        .msg-ai { color: #008800; margin-bottom: 0.5rem; }
+        #input-row { margin-top: 0.5rem; display: flex; gap: 0.5rem; }
+        #message-input { flex: 1; }
+    </style>
+</head>
+<body>
+    <h1>AI Chat Room</h1>
+
+    <!-- Nav -->
+    <button onclick="window.location.href='/'">Home</button>
+    <button onclick="window.location.href='/about'">About</button>
+
+    <hr>
+
+    <div id="chat-log"></div>
+
+    <div id="input-row">
+        <input id="message-input" placeholder="Type a message..." />
+        <button id="send-btn">Send</button>
+    </div>
+
+    <p id="status"></p>
+
+    <script>
+        const chatLog = document.getElementById("chat-log");
+        const messageInput = document.getElementById("message-input");
+        const sendBtn = document.getElementById("send-btn");
+        const statusP = document.getElementById("status");
+
+        // We'll track history as an array of plain text messages (user + AI)
+        const history = [];
+
+        function appendMessage(role, text) {
+            const div = document.createElement("div");
+            div.className = role === "user" ? "msg-user" : "msg-ai";
+            div.textContent = (role === "user" ? "You: " : "AI: ") + text;
+            chatLog.appendChild(div);
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+
+        async function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+
+            // Show user message
+            appendMessage("user", text);
+            history.push(`USER: ${text}`);
+            messageInput.value = "";
+            statusP.textContent = "Thinking...";
+
+            try {
+                const resp = await fetch("/api/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        message: text,
+                        history: history,  // send history as simple list of strings
+                    }),
+                });
+
+                if (!resp.ok) {
+                    statusP.textContent = "Error: " + resp.status;
+                    return;
+                }
+
+                const data = await resp.json();
+                const reply = data.reply || "(no reply)";
+                appendMessage("ai", reply);
+                history.push(`AI: ${reply}`);
+                statusP.textContent = "";
+            } catch (err) {
+                console.error(err);
+                statusP.textContent = "Error: " + err;
+            }
+        }
+
+        sendBtn.onclick = sendMessage;
+
+        // Enter key submits
+        messageInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>
