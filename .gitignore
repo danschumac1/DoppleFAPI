@@ -1,4 +1,25 @@
+# Environment variables
 .env
-.db
-/__pycache__
-/venv
+*.env
+
+# SQLite databases
+*.db
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+.venv/
+
+# Uvicorn / FastAPI logs (optional)
+*.log
+
+# macOS clutter (optional)
+.DS_Store
+
+# VSCode settings (optional)
+.vscode/
